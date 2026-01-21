@@ -1,0 +1,31 @@
+name: Check BikeReg Registrations
+
+on:
+  schedule:
+    - cron: '0 14 * * *'  # 10 AM ET daily (14:00 UTC)
+  workflow_dispatch:       # Manual trigger
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r bikereg-bot/requirements.txt
+
+      - name: Run registration checker
+        run: python bikereg-bot/src/main.py
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Update seen registrations"
+          file_pattern: "bikereg-bot/data/seen_registrations.json"
